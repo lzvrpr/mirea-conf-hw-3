@@ -3,8 +3,10 @@
 from .assembler import decode
 from .errors import VMError
 from .ir import COMMAND_SIZE
+from .memory import VALUE_LIMIT
 
 DEFAULT_MAX_STEPS = 1_000_000
+MAX_EXPONENT = 64
 
 
 class VirtualMachine:
@@ -65,3 +67,20 @@ class VirtualMachine:
         value = self.pop()
         address = self.pop() + operand
         self.memory.write_word(address, value)
+
+    def _op_pow(self, operand):
+        """Возвести основание в степень и записать по адресу со стека."""
+        base = self.pop()
+        exponent = self.pop()
+        address = self.pop()
+        self.memory.write_word(address, self.power(base, exponent))
+
+    @staticmethod
+    def power(base, exponent):
+        """Вернуть base ** exponent с проверкой переполнения слова."""
+        if exponent > MAX_EXPONENT:
+            raise VMError("слишком большой показатель степени")
+        value = base ** exponent
+        if value >= VALUE_LIMIT:
+            raise VMError("результат pow не помещается в слово")
+        return value

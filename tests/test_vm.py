@@ -118,12 +118,31 @@ class VirtualMachineTest(unittest.TestCase):  # класс VirtualMachineTest
         memory = self.run_commands(commands)  # присваивание memory
         self.assertEqual(memory.read_word(12), 5)  # вызов assertEqual
 
+    def test_pow(self):  # метод test_pow
+        # докстринг
+        """pow возводит основание в степень по адресу со стека."""
+        commands = [  # присваивание commands
+            Command("load_const", 20),  # вызов Command
+            Command("load_const", 3),  # вызов Command
+            Command("load_const", 2),  # вызов Command
+            Command("pow"),  # вызов Command
+        ]  # конец
+        memory = self.run_commands(commands)  # присваивание memory
+        self.assertEqual(memory.read_word(20), 8)  # вызов assertEqual
+
     def test_empty_stack(self):  # метод test_empty_stack
         """Снятие с пустого стека — ошибка."""  # докстринг
         # выражение
         memory, end = build_memory([Command("store_mem", 0)])
         with self.assertRaises(VMError):  # контекст: self.assertRaises(VMError)
             VirtualMachine(memory, end=end).run()  # вызов VirtualMachine
+
+    def test_pow_overflow(self):  # метод test_pow_overflow
+        # докстринг
+        """Слишком большая степень не помещается в слово."""
+        machine = VirtualMachine(Memory(16), end=0)  # присваивание machine
+        with self.assertRaises(VMError):  # контекст: self.assertRaises(VMError)
+            machine.power(10, 40)  # вызов machine
 
     def test_step_limit(self):  # метод test_step_limit
         # докстринг

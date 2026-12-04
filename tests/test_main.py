@@ -118,6 +118,31 @@ class MainTest(unittest.TestCase):  # класс MainTest
         )  # конец
         self.assertEqual(code, 2)  # вызов assertEqual
 
+    def test_pow_program(self):  # метод test_pow_program
+        # докстринг
+        """Программа с pow записывает степень в память."""
+        self.write("mem[200] = pow(3, 4);\n")  # вызов write
+        # вызов call
+        self.call(["asm", "--input", self.asm, "--output", self.bin])
+        code, _ = self.call(  # выражение
+            [  # начало
+                "run",  # элемент
+                "--input",  # элемент
+                self.bin,  # обращение к self
+                "--dump",  # элемент
+                self.dump,  # дамп памяти
+                "--start",  # элемент
+                "200",  # элемент
+                "--end",  # элемент
+                "203",  # элемент
+            ]  # конец
+        )  # конец
+        self.assertEqual(code, 0)  # вызов assertEqual
+        # контекст: open(self.dump, encoding="utf-8") as source
+        with open(self.dump, encoding="utf-8") as source:
+            values = source.read().splitlines()[1:]  # присваивание values
+        self.assertEqual(values, ["200,81"])  # вызов assertEqual
+
 
 if __name__ == "__main__":  # если __name__ == "__main__"
     unittest.main()  # вызов unittest

@@ -3,8 +3,10 @@
 from .assembler import decode  # импорт decode из .assembler
 from .errors import VMError  # импорт VMError из .errors
 from .ir import COMMAND_SIZE  # импорт COMMAND_SIZE из .ir
+from .memory import VALUE_LIMIT  # импорт VALUE_LIMIT из .memory
 
 DEFAULT_MAX_STEPS = 1_000_000  # константа DEFAULT_MAX_STEPS
+MAX_EXPONENT = 64  # константа MAX_EXPONENT
 
 
 class VirtualMachine:  # класс VirtualMachine
@@ -79,3 +81,25 @@ class VirtualMachine:  # класс VirtualMachine
         value = self.pop()  # присваивание value
         address = self.pop() + operand  # присваивание address
         self.memory.write_word(address, value)  # запись в память
+
+    def _op_pow(self, operand):  # метод _op_pow
+        # докстринг
+        """Возвести основание в степень и записать по адресу со стека."""
+        base = self.pop()  # присваивание base
+        exponent = self.pop()  # присваивание exponent
+        address = self.pop()  # присваивание address
+        # запись в память
+        self.memory.write_word(address, self.power(base, exponent))
+
+    @staticmethod  # декоратор
+    def power(base, exponent):  # метод power
+        # докстринг
+        """Вернуть base ** exponent с проверкой переполнения слова."""
+        if exponent > MAX_EXPONENT:  # если exponent > MAX_EXPONENT
+            # ошибка VMError
+            raise VMError("слишком большой показатель степени")
+        value = base ** exponent  # присваивание value
+        if value >= VALUE_LIMIT:  # если value >= VALUE_LIMIT
+            # ошибка VMError
+            raise VMError("результат pow не помещается в слово")
+        return value  # вернуть value

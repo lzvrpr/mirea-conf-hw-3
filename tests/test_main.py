@@ -42,6 +42,17 @@ class MainTest(unittest.TestCase):  # класс MainTest
                 code = main.main(argv)  # присваивание code
         return code, output.getvalue()  # вернуть code, output.getvalue()
 
+    def test_test_mode_prints_bytes(self):  # метод test_test_mode_prints_bytes
+        """Режим тестирования печатает поля и байты."""  # докстринг
+        self.write("886;\n")  # вызов write
+        code, output = self.call(  # выражение
+            # выражение
+            ["asm", "--input", self.asm, "--output", self.bin, "--test"]
+        )  # конец
+        self.assertEqual(code, 0)  # вызов assertEqual
+        self.assertIn("A=40, B=886", output)  # вызов assertIn
+        self.assertIn("0xA8, 0xDD", output)  # вызов assertIn
+
     def test_syntax_error(self):  # метод test_syntax_error
         """Синтаксическая ошибка даёт код 3."""  # докстринг
         self.write("mem[;\n")  # вызов write

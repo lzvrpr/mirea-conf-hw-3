@@ -6,6 +6,8 @@ import sys  # импорт sys
 
 PACKAGE = os.environ.get("UVM_SRC", "src")  # константа PACKAGE
 
+# присваивание assembler
+assembler = importlib.import_module(f"{PACKAGE}.assembler")
 # присваивание config_module
 config_module = importlib.import_module(f"{PACKAGE}.config")
 errors = importlib.import_module(f"{PACKAGE}.errors")  # присваивание errors
@@ -20,15 +22,19 @@ EXIT_PROGRAM = 3  # константа EXIT_PROGRAM
 
 def assemble(config):  # функция assemble
     # докстринг
-    """Перевести программу в промежуточное представление."""
+    """Собрать программу, записать байты и вернуть их."""
     with open(config.input, encoding="utf-8") as source:  # контекст: open(conf…
         text = source.read()  # присваивание text
     commands = parser_module.parse(text)  # присваивание commands
-    open(config.output, "wb").close()  # вызов open
+    data = assembler.encode_program(commands)  # присваивание data
+    with open(config.output, "wb") as target:  # контекст: open(config.output,…
+        target.write(data)  # вызов target
     if config.test:  # если config.test
         print(report.format_fields(commands))  # вывод
-    print(f"разобрано команд: {len(commands)}")  # вывод
-    return commands  # вернуть commands
+        print()  # вывод
+        print(assembler.format_bytes(data))  # вывод
+    print(f"ассемблировано команд: {len(commands)}")  # вывод
+    return data  # вернуть data
 
 
 def main(argv=None):  # функция main

@@ -39,6 +39,32 @@ class MainTest(unittest.TestCase):
             code = main.main(argv)
         return code, output.getvalue()
 
+    def test_assemble_and_run(self):
+        """Программа собирается и записывает значение в память."""
+        self.write("mem[100] = 42;\n")
+        code, _ = self.call(
+            ["asm", "--input", self.asm, "--output", self.bin]
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue(os.path.getsize(self.bin) > 0)
+        code, output = self.call(
+            [
+                "run",
+                "--input",
+                self.bin,
+                "--dump",
+                self.dump,
+                "--start",
+                "100",
+                "--end",
+                "103",
+            ]
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("выполнено команд", output)
+        with open(self.dump, encoding="utf-8") as source:
+            self.assertIn("100,42", source.read())
+
     def test_test_mode_prints_bytes(self):
         """Режим тестирования печатает поля и байты."""
         self.write("886;\n")
@@ -48,6 +74,25 @@ class MainTest(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("A=40, B=886", output)
         self.assertIn("0xA8, 0xDD", output)
+
+    def test_broken_file(self):
+        """Файл не кратный размеру команды — код 3."""
+        with open(self.bin, "wb") as target:
+            target.write(b"abcdefg")
+        code, _ = self.call(
+            [
+                "run",
+                "--input",
+                self.bin,
+                "--dump",
+                self.dump,
+                "--start",
+                "0",
+                "--end",
+                "3",
+            ]
+        )
+        self.assertEqual(code, 3)
 
     def test_syntax_error(self):
         """Синтаксическая ошибка даёт код 3."""

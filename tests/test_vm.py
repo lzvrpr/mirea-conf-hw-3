@@ -115,11 +115,28 @@ class VirtualMachineTest(unittest.TestCase):
         memory = self.run_commands(commands)
         self.assertEqual(memory.read_word(12), 5)
 
+    def test_pow(self):
+        """Операция pow возводит основание в степень по адресу со стека."""
+        commands = [
+            Command("load_const", 20),
+            Command("load_const", 3),
+            Command("load_const", 2),
+            Command("pow"),
+        ]
+        memory = self.run_commands(commands)
+        self.assertEqual(memory.read_word(20), 8)
+
     def test_empty_stack(self):
         """Снятие с пустого стека — ошибка."""
         memory, end = build_memory([Command("store_mem", 0)])
         with self.assertRaises(VMError):
             VirtualMachine(memory, end=end).run()
+
+    def test_pow_overflow(self):
+        """Слишком большая степень не помещается в слово."""
+        machine = VirtualMachine(Memory(16), end=0)
+        with self.assertRaises(VMError):
+            machine.power(10, 40)
 
     def test_step_limit(self):
         """Лимит шагов останавливает зацикленную программу."""

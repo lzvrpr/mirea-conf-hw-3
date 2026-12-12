@@ -109,6 +109,28 @@ class MainTest(unittest.TestCase):
         )
         self.assertEqual(code, 2)
 
+    def test_pow_program(self):
+        """Программа с pow записывает степень в память."""
+        self.write("mem[200] = pow(3, 4);\n")
+        self.call(["asm", "--input", self.asm, "--output", self.bin])
+        code, _ = self.call(
+            [
+                "run",
+                "--input",
+                self.bin,
+                "--dump",
+                self.dump,
+                "--start",
+                "200",
+                "--end",
+                "203",
+            ]
+        )
+        self.assertEqual(code, 0)
+        with open(self.dump, encoding="utf-8") as source:
+            values = source.read().splitlines()[1:]
+        self.assertEqual(values, ["200,81"])
+
 
 if __name__ == "__main__":
     unittest.main()

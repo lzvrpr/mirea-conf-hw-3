@@ -7,8 +7,10 @@
 from .assembler import decode
 from .errors import VMError
 from .ir import COMMAND_SIZE
+from .memory import VALUE_LIMIT
 
 DEFAULT_MAX_STEPS = 1_000_000
+MAX_EXPONENT = 64
 
 
 class VirtualMachine:
@@ -165,3 +167,47 @@ class VirtualMachine:
         value = self.pop()
         address = self.pop() + operand
         self.memory.write_word(address, value)
+
+    def _op_pow(self, _operand):
+        """Возвести основание в степень и записать по адресу со стека.
+
+        Зачем нужна: pow — единственная команда с тремя операндами и
+        побочным эффектом записи в память.
+
+        Как работает: первым снимается основание с вершины, затем
+        показатель, последним адрес; результат power(base, exponent)
+        уходит в write_word.
+
+        Бросает: VMError из pop, power и write_word.
+
+        Границы: operand у pow нулевой и не используется.
+        """
+        base = self.pop()
+        exponent = self.pop()
+        address = self.pop()
+        self.memory.write_word(address, self.power(base, exponent))
+
+    @staticmethod
+    def power(base, exponent):
+        """Вернуть base ** exponent с проверкой переполнения слова.
+
+        Зачем нужна: Python считает степени без предела, а слово УВМ —
+        32 бита; проверка держит арифметику в формате машины.
+
+        Как работает: exponent не больше MAX_EXPONENT, затем base **
+        exponent, затем сравнение с VALUE_LIMIT.
+
+        Возвращает: целое значение меньше VALUE_LIMIT.
+
+        Бросает: VMError на показателе больше MAX_EXPONENT и на
+        результате от VALUE_LIMIT и выше.
+
+        Границы: показатель приходит из load_const, поэтому
+        отрицательным не бывает.
+        """
+        if exponent > MAX_EXPONENT:
+            raise VMError("слишком большой показатель степени")
+        value = base ** exponent
+        if value >= VALUE_LIMIT:
+            raise VMError("результат pow не помещается в слово")
+        return value

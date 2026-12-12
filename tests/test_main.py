@@ -1,0 +1,59 @@
+"""Тесты точки входа: сборка и исполнение программ."""
+
+import contextlib
+import io
+import os
+import shutil
+import tempfile
+import unittest
+
+import main
+
+
+class MainTest(unittest.TestCase):
+    """Проверка сборки и исполнения через main."""
+
+    def setUp(self):
+        """Создать временный каталог и программу."""
+        self.dir = tempfile.mkdtemp()
+        self.asm = os.path.join(self.dir, "prog.asm")
+        self.bin = os.path.join(self.dir, "prog.bin")
+        self.dump = os.path.join(self.dir, "dump.csv")
+
+    def tearDown(self):
+        """Удалить временный каталог."""
+        shutil.rmtree(self.dir)
+
+    def write(self, text):
+        """Записать текст программы на диск."""
+        with open(self.asm, "w", encoding="utf-8") as target:
+            target.write(text)
+
+    def call(self, argv):
+        """Вызвать main, подавив вывод, и вернуть код и текст."""
+        output = io.StringIO()
+        with (
+            contextlib.redirect_stdout(output),
+            contextlib.redirect_stderr(io.StringIO()),
+        ):
+            code = main.main(argv)
+        return code, output.getvalue()
+
+    def test_syntax_error(self):
+        """Синтаксическая ошибка даёт код 3."""
+        self.write("mem[;\n")
+        code, _ = self.call(
+            ["asm", "--input", self.asm, "--output", self.bin]
+        )
+        self.assertEqual(code, 3)
+
+    def test_missing_file(self):
+        """Несуществующий файл — код 2."""
+        code, _ = self.call(
+            ["asm", "--input", "nope.asm", "--output", self.bin]
+        )
+        self.assertEqual(code, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

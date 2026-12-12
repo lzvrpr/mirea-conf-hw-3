@@ -1,12 +1,12 @@
 """Точка входа ассемблера УВМ.
 
-Конвейер этапа 1: прочитать текст, разобрать его в Command, очистить файл
-результата и напечатать счётчик команд.
+Конвейер этапа 2: текст разбирается в Command, кодируется в байты
+assembler.encode_program и записывается в двоичный файл.
 """
 
 import sys
 
-from src import config, errors, parser, report
+from src import assembler, config, errors, parser, report
 
 EXIT_OK = 0
 EXIT_USAGE = 2
@@ -14,28 +14,34 @@ EXIT_PROGRAM = 3
 
 
 def assemble(options):
-    """Перевести программу в промежуточное представление.
+    """Собрать программу, записать байты и вернуть их.
 
-    Зачем нужна: main.py отделяет работу от кодов выхода; assemble делает
-    один проход конвейера и не решает, что печатать в stderr.
+    Зачем нужна: один проход конвейера этапа 2 — от текста до двоичного
+    файла, без выбора кодов выхода.
 
-    Как работает: читает options.input целиком, зовёт parser.parse, очищает
-    options.output (открывает и сразу закрывает), при --test печатает поля
-    команд через report.format_fields.
+    Как работает: читает options.input, зовёт parser.parse и
+    assembler.encode_program, пишет data в options.output как wb; при
+    --test печатает поля команд и hex-дамп байтов.
 
-    Возвращает: список Command.
+    Возвращает: bytes записанного файла.
 
-    Бросает: OSError на чтении и записи, AsmError из parser.parse; их ловит
-    main.
+    Бросает: OSError при чтении и записи, AsmError из разбора и
+    кодирования.
+
+    Границы: файл результата перезаписывается целиком.
     """
     with open(options.input, encoding="utf-8") as source:
         text = source.read()
     commands = parser.parse(text)
-    open(options.output, "wb").close()
+    data = assembler.encode_program(commands)
+    with open(options.output, "wb") as target:
+        target.write(data)
     if options.test:
         print(report.format_fields(commands))
-    print(f"разобрано команд: {len(commands)}")
-    return commands
+        print()
+        print(assembler.format_bytes(data))
+    print(f"ассемблировано команд: {len(commands)}")
+    return data
 
 
 def main(argv=None):

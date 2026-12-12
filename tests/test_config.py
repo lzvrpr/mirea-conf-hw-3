@@ -5,7 +5,7 @@ import shutil
 import tempfile
 import unittest
 
-from src.config import parse_args
+from src.config import build_parser, parse_args
 
 
 class ConfigTest(unittest.TestCase):
@@ -44,6 +44,40 @@ class ConfigTest(unittest.TestCase):
             parse_args(
                 ["asm", "--input", self.source, "--output", "/no/dir/x.bin"]
             )
+
+    def test_run_defaults(self):
+        """Диапазон дампа по умолчанию равен 0..63."""
+        dump = os.path.join(self.dir, "dump.csv")
+        config = parse_args(["run", "--input", self.source, "--dump", dump])
+        self.assertEqual((config.start, config.end), (0, 63))
+
+    def test_run_bad_range(self):
+        """Конец диапазона меньше начала — ошибка."""
+        dump = os.path.join(self.dir, "dump.csv")
+        with self.assertRaises(ValueError):
+            parse_args(
+                [
+                    "run",
+                    "--input",
+                    self.source,
+                    "--dump",
+                    dump,
+                    "--start",
+                    "10",
+                    "--end",
+                    "5",
+                ]
+            )
+
+    def test_parser_has_subcommands(self):
+        """Парсер знает обе подкоманды."""
+        parser = build_parser()
+        dump = os.path.join(self.dir, "dump.csv")
+        options = parser.parse_args(
+            ["run", "--input", self.source, "--dump", dump]
+        )
+        self.assertEqual(options.mode, "run")
+        self.assertEqual(options.dump, dump)
 
 
 if __name__ == "__main__":
